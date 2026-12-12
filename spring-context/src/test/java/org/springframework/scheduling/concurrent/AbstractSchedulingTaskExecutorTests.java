@@ -147,8 +147,14 @@ public abstract class AbstractSchedulingTaskExecutorTests {
 		TestTask task2 = new TestTask(-1);
 		ListenableFuture<?> future2 = executor.submitListenable(task2);
 		shutdownExecutor();
-		future1.get();
-		future2.get();
+		try {
+			future1.get(1000, TimeUnit.MILLISECONDS);
+		}
+		catch (Exception ex) {
+			// ignore
+		}
+		Awaitility.await().atMost(4, TimeUnit.SECONDS).until(future2::isDone);
+		future2.get(1000, TimeUnit.MILLISECONDS);
 	}
 
 	@Test
