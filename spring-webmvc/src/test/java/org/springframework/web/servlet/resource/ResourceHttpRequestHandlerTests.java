@@ -323,6 +323,10 @@ public class ResourceHttpRequestHandlerTests {
 		testInvalidPath("../testsecret/secret.txt", handler);
 		testInvalidPath("test/../../testsecret/secret.txt", handler);
 		testInvalidPath(":/../../testsecret/secret.txt", handler);
+		testInvalidPath("file:testsecret/secret.txt", handler);
+		testInvalidPath("/file:testsecret/secret.txt", handler);
+		testInvalidPath("classpath:testsecret/secret.txt", handler);
+		testInvalidPath("/classpath:testsecret/secret.txt", handler);
 
 		Resource location = new UrlResource(getClass().getResource("./test/"));
 		this.handler.setLocations(Collections.singletonList(location));

@@ -269,6 +269,16 @@ public class VersionResourceResolverTests {
 		testResolveResourceWithInvalidPathAfterVersionRemoved("file:-sha./etc:-sha/passwd");
 	}
 
+	@Test
+	public void resolveResourceWithRelativeUrlAfterVersionRemoved() throws Exception {
+		// "file:secret.txt" once "-sha" is removed
+		testResolveResourceWithInvalidPathAfterVersionRemoved("file:secret-sha.txt");
+		// "classpath:secret.txt" once "-sha" is removed
+		testResolveResourceWithInvalidPathAfterVersionRemoved("classpath:secret-sha.txt");
+		// "url:secret.txt" once "-sha" is removed
+		testResolveResourceWithInvalidPathAfterVersionRemoved("url:secret-sha.txt");
+	}
+
 	private void testResolveResourceWithInvalidPathAfterVersionRemoved(String requestPath) {
 		ResourceResolverChain chain = mock(ResourceResolverChain.class);
 		given(chain.resolveResource(null, requestPath, this.locations)).willReturn(null);
