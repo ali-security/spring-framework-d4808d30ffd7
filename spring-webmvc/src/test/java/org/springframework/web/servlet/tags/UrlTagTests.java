@@ -200,6 +200,32 @@ public class UrlTagTests extends AbstractTagTests {
 	}
 
 	@Test
+	public void setJavaScriptEscapeTrueWithTemplateLiteral() throws JspException {
+		tag.setValue("url/path?q=`${alert(document.cookie)}`");
+		tag.setVar("var");
+		tag.setJavaScriptEscape(true);
+		tag.doStartTag();
+		tag.doEndTag();
+		assertEquals("url\\/path?q=\\u0060\\u0024{alert(document.cookie)}\\u0060", context.getAttribute("var"));
+	}
+
+	@Test
+	public void setJavaScriptEscapeTrueWithDollarInParam() throws JspException {
+		tag.setValue("url/path");
+		tag.setVar("var");
+		tag.setJavaScriptEscape(true);
+		tag.doStartTag();
+
+		Param param = new Param();
+		param.setName("q");
+		param.setValue("a$b");
+		tag.addParam(param);
+
+		tag.doEndTag();
+		assertEquals("url\\/path?q=a\\u0024b", context.getAttribute("var"));
+	}
+
+	@Test
 	public void createQueryStringNoParams() throws JspException {
 		List<Param> params = new LinkedList<>();
 		Set<String> usedParams = new HashSet<>();

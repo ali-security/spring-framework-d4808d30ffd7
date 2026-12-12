@@ -200,4 +200,47 @@ public class HtmlEscapeTagTests extends AbstractTagTests {
 		assertEquals("Correct content", "&#39; test &amp; text \\\\", result.toString());
 	}
 
+	@Test
+	public void escapeBodyWithJavaScriptEscapeOfTemplateLiteral() throws JspException {
+		PageContext pc = createPageContext();
+		final StringBuffer result = new StringBuffer();
+		EscapeBodyTag tag = new EscapeBodyTag() {
+			@Override
+			protected String readBodyContent() {
+				return "`${alert(document.cookie)}`";
+			}
+			@Override
+			protected void writeBodyContent(String content) {
+				result.append(content);
+			}
+		};
+		tag.setPageContext(pc);
+		tag.setJavaScriptEscape(true);
+		assertEquals(BodyTag.EVAL_BODY_BUFFERED, tag.doStartTag());
+		assertEquals(Tag.SKIP_BODY, tag.doAfterBody());
+		assertEquals("Correct content", "\\u0060\\u0024{alert(document.cookie)}\\u0060", result.toString());
+	}
+
+	@Test
+	public void escapeBodyWithHtmlEscapeAndJavaScriptEscapeOfTemplateLiteral() throws JspException {
+		PageContext pc = createPageContext();
+		final StringBuffer result = new StringBuffer();
+		EscapeBodyTag tag = new EscapeBodyTag() {
+			@Override
+			protected String readBodyContent() {
+				return "`${x}` & '$'";
+			}
+			@Override
+			protected void writeBodyContent(String content) {
+				result.append(content);
+			}
+		};
+		tag.setPageContext(pc);
+		tag.setHtmlEscape(true);
+		tag.setJavaScriptEscape(true);
+		assertEquals(BodyTag.EVAL_BODY_BUFFERED, tag.doStartTag());
+		assertEquals(Tag.SKIP_BODY, tag.doAfterBody());
+		assertEquals("Correct content", "\\u0060\\u0024{x}\\u0060 &amp; &#39;\\u0024&#39;", result.toString());
+	}
+
 }

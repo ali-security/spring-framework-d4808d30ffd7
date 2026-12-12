@@ -320,6 +320,38 @@ public class MessageTagTests extends AbstractTagTests {
 	}
 
 	@Test
+	public void messageTagWithTextAndJavaScriptEscapeOfTemplateLiteral() throws JspException {
+		PageContext pc = createPageContext();
+		final StringBuffer message = new StringBuffer();
+		MessageTag tag = new MessageTag() {
+			@Override
+			protected void writeMessage(String msg) {
+				message.append(msg);
+			}
+		};
+		tag.setPageContext(pc);
+		tag.setText("`${alert(document.cookie)}`");
+		tag.setJavaScriptEscape(true);
+		assertTrue("Correct doStartTag return value", tag.doStartTag() == Tag.EVAL_BODY_INCLUDE);
+		assertEquals("Correct doEndTag return value", Tag.EVAL_PAGE, tag.doEndTag());
+		assertEquals("Correct message", "\\u0060\\u0024{alert(document.cookie)}\\u0060", message.toString());
+	}
+
+	@Test
+	public void messageWithVarAndScopeAndJavaScriptEscapeOfTemplateLiteral() throws JspException {
+		PageContext pc = createPageContext();
+		MessageTag tag = new MessageTag();
+		tag.setPageContext(pc);
+		tag.setText("`${x}`");
+		tag.setJavaScriptEscape(true);
+		tag.setVar("testvar");
+		tag.setScope("page");
+		tag.doStartTag();
+		assertEquals("Correct doEndTag return value", Tag.EVAL_PAGE, tag.doEndTag());
+		assertEquals("\\u0060\\u0024{x}\\u0060", pc.getAttribute("testvar"));
+	}
+
+	@Test
 	public void messageWithVarAndScope() throws JspException {
 		PageContext pc = createPageContext();
 		MessageTag tag = new MessageTag();
