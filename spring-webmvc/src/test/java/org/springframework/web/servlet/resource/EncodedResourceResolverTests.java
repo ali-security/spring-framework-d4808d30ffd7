@@ -155,6 +155,61 @@ public class EncodedResourceResolverTests {
 		assertEquals(getResource(file).getFilename(), resolved.getFilename());
 	}
 
+	@Test
+	public void resolveGzippedWithCaseInsensitiveCodingAndParameters() {
+		String file = "js/foo.js";
+		for (String acceptEncoding : new String[] {"GZIP", "gzip;q=1.0", "deflate, Gzip ;q=0.8"}) {
+			this.cache.clear();
+			MockHttpServletRequest request = new MockHttpServletRequest("GET", "/js/foo.js");
+			request.addHeader("Accept-Encoding", acceptEncoding);
+			Resource resolved = this.resolver.resolveResource(request, file, this.locations);
+
+			assertEquals(acceptEncoding, getResource(file + ".gz").getDescription(), resolved.getDescription());
+			assertTrue(acceptEncoding, resolved instanceof HttpResource);
+		}
+	}
+
+	@Test
+	public void doNotResolveEncodedWhenCodingOnlyMatchesAsSubstring() {
+		String file = "js/foo.js";
+		for (String acceptEncoding : new String[] {"xgzip", "gzip-not", "notbr", "deflate, x-gzip-y, abr"}) {
+			this.cache.clear();
+			MockHttpServletRequest request = new MockHttpServletRequest("GET", "/js/foo.js");
+			request.addHeader("Accept-Encoding", acceptEncoding);
+			Resource resolved = this.resolver.resolveResource(request, file, this.locations);
+
+			assertEquals(acceptEncoding, getResource(file).getDescription(), resolved.getDescription());
+			assertFalse(acceptEncoding, resolved instanceof HttpResource);
+		}
+	}
+
+	@Test
+	public void doNotPoisonCacheWithEncodedVariantForSubstringCoding() {
+		// 1. Request with a coding that only contains "gzip" as a substring
+		String file = "js/foo.js";
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/js/foo.js");
+		request.addHeader("Accept-Encoding", "xgzip");
+		Resource resolved = this.resolver.resolveResource(request, file, this.locations);
+
+		assertEquals(getResource(file).getDescription(), resolved.getDescription());
+		assertFalse(resolved instanceof HttpResource);
+
+		// 2. Request without Accept-Encoding must not receive a cached encoded variant
+		request = new MockHttpServletRequest("GET", "/js/foo.js");
+		resolved = this.resolver.resolveResource(request, file, this.locations);
+
+		assertEquals(getResource(file).getDescription(), resolved.getDescription());
+		assertFalse(resolved instanceof HttpResource);
+
+		// 3. Request accepting gzip still gets the encoded variant
+		request = new MockHttpServletRequest("GET", "/js/foo.js");
+		request.addHeader("Accept-Encoding", "gzip");
+		resolved = this.resolver.resolveResource(request, file, this.locations);
+
+		assertEquals(getResource(file + ".gz").getDescription(), resolved.getDescription());
+		assertTrue(resolved instanceof HttpResource);
+	}
+
 	private Resource getResource(String filePath) {
 		return new ClassPathResource("test/" + filePath, getClass());
 	}
